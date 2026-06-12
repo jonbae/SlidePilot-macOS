@@ -14,6 +14,7 @@ class PreferencesController {
         case isSleepDisabled = "isSleepDisabled"
         case layoutPadding = "layoutPadding"
         case timeSize = "timeSize"
+        case thumbnailSize = "thumbnailSize"
         case layoutConfiguration = "layoutConfiguration"
         case crossfadeSlides = "crossfadeSlides"
         case saveDrawings = "saveDrawings"
@@ -98,7 +99,31 @@ class PreferencesController {
             return .normal
         }
     }
-    
+
+
+    /** Static size presets for the thumbnail navigation panel. The raw value is an ordinal (stable across width tweaks); `width` maps it to the panel width in points. */
+    enum ThumbnailSize: Int, Codable {
+        case medium, large, xlarge, xxlarge
+
+        var width: CGFloat {
+            switch self {
+            case .medium:  return 180
+            case .large:   return 260
+            case .xlarge:  return 360
+            case .xxlarge: return 460
+            }
+        }
+    }
+
+    public static var thumbnailSize: ThumbnailSize {
+        if let userDefaultsSize = UserDefaults.standard.object(forKey: Keys.thumbnailSize.rawValue) as? Int,
+           let thumbnailSize = ThumbnailSize(rawValue: userDefaultsSize) {
+            return thumbnailSize
+        } else {
+            return .medium
+        }
+    }
+
     
     /** Changes the layout padding and sends notification, that this property changed. */
     public static func setLayoutPadding(_ padding: LayoutPadding, sender: Any) {
@@ -112,7 +137,14 @@ class PreferencesController {
         UserDefaults.standard.set(size.rawValue, forKey: Keys.timeSize.rawValue)
         NotificationCenter.default.post(name: .didChangeTimeSize, object: sender)
     }
-    
+
+
+    /** Changes the thumbnail size preset and sends notification, that this property changed. */
+    public static func setThumbnailSize(_ size: ThumbnailSize, sender: Any) {
+        UserDefaults.standard.set(size.rawValue, forKey: Keys.thumbnailSize.rawValue)
+        NotificationCenter.default.post(name: .didChangeThumbnailSize, object: sender)
+    }
+
     
     
     // MARK: - Other
@@ -157,7 +189,13 @@ class PreferencesController {
     public static func subscribeTimeSize(target: Any, action: Selector) {
         NotificationCenter.default.addObserver(target, selector: action, name: .didChangeTimeSize, object: nil)
     }
-    
+
+
+    /** Subscribes a target to all `.didChangeThumbnailSize` notifications sent by `DisplayController`. */
+    public static func subscribeThumbnailSize(target: Any, action: Selector) {
+        NotificationCenter.default.addObserver(target, selector: action, name: .didChangeThumbnailSize, object: nil)
+    }
+
     
     /** Subscribes a target to all `.didChangeCrossfadeSlides` notifications sent by `DisplayController`. */
     public static func subscribeCrossfadeSlides(target: Any, action: Selector) {
@@ -179,6 +217,7 @@ class PreferencesController {
     public static func unsubscribe(target: Any) {
         NotificationCenter.default.removeObserver(target, name: .didChangeLayoutPadding, object: nil)
         NotificationCenter.default.removeObserver(target, name: .didChangeTimeSize, object: nil)
+        NotificationCenter.default.removeObserver(target, name: .didChangeThumbnailSize, object: nil)
         NotificationCenter.default.removeObserver(target, name: .didChangeCrossfadeSlides, object: nil)
         NotificationCenter.default.removeObserver(target, name: .didChangeSaveDrawings, object: nil)
     }
@@ -191,6 +230,7 @@ class PreferencesController {
 extension Notification.Name {
     static let didChangeLayoutPadding = Notification.Name("didChangeLayoutPadding")
     static let didChangeTimeSize = Notification.Name("didChangeTimeSize")
+    static let didChangeThumbnailSize = Notification.Name("didChangeThumbnailSize")
     static let didChangeCrossfadeSlides = Notification.Name("didChangeCrossfadeSlides")
     static let didChangeSaveDrawings = Notification.Name("didChangeSaveDrawings")
 }

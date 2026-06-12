@@ -15,7 +15,7 @@ protocol ThumbnailNavigationDelegate: NSObject {
 }
 
 class ThumbnailNavigation: NSView {
-    
+
     weak var delegate: ThumbnailNavigationDelegate?
 
     var searchContainer: NSView!
@@ -27,8 +27,10 @@ class ThumbnailNavigation: NSView {
     // Colors
     let mainBackgroundColor = NSColor(white: 0.12, alpha: 1.0)
     let searchBackgroundColor = NSColor.black
-    
-    
+
+    private var lastLayoutWidth: CGFloat = 0
+
+
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         setup()
@@ -97,7 +99,6 @@ class ThumbnailNavigation: NSView {
         
         // Table View
         tableView = NSTableView()
-        tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.headerView = nil
         tableView.dataSource = self
         tableView.delegate = self
@@ -113,11 +114,8 @@ class ThumbnailNavigation: NSView {
         let col = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(rawValue: "col"))
         col.minWidth = 100
         tableView.addTableColumn(col)
-        
-        self.addConstraints([NSLayoutConstraint(item: tableView!, attribute: .top, relatedBy: .equal, toItem: scrollView!, attribute: .bottom, multiplier: 1.0, constant: 0.0),
-        NSLayoutConstraint(item: tableView!, attribute: .right, relatedBy: .equal, toItem: scrollView!, attribute: .right, multiplier: 1.0, constant: 0.0),
-        NSLayoutConstraint(item: tableView!, attribute: .left, relatedBy: .equal, toItem: scrollView!, attribute: .left, multiplier: 1.0, constant: 0.0)])
-        
+        tableView.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
+
         // Subscribe to page changes
         PageController.subscribe(target: self, action: #selector(pageDidChange(_:)))
         
@@ -128,9 +126,36 @@ class ThumbnailNavigation: NSView {
         DisplayController.subscribeNotesPosition(target: self, action: #selector(notesPositionDidChange))
     }
     
-    
-    
-    
+
+
+
+    override func layout() {
+        super.layout()
+        guard bounds.width != lastLayoutWidth else { return }
+        lastLayoutWidth = bounds.width
+        sizeTableToFit()
+    }
+
+
+    func sizeTableToFit() {
+        tableView.sizeLastColumnToFit()
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            // Invalidate every row, not just visible ones: off-screen rows otherwise
+            // keep stale cached automatic heights and stay the old size when scrolled to.
+            // Safe/cheap here because layout()'s width-change guard only calls this on a
+            // discrete panel-width change (i.e. a thumbnail size preset switch).
+            let rowCount = self.tableView.numberOfRows
+            guard rowCount > 0 else { return }
+            let allRows = IndexSet(integersIn: 0..<rowCount)
+            NSAnimationContext.beginGrouping()
+            NSAnimationContext.current.duration = 0
+            self.tableView.noteHeightOfRows(withIndexesChanged: allRows)
+            NSAnimationContext.endGrouping()
+        }
+    }
+
+
     // MARK: - Thumbnail UI Manipulation
     
     private(set) var currentSelection: Int = -1
@@ -269,43 +294,78 @@ class ThumbnailNavigation: NSView {
 
 
 
+private let thumbnailCellIdentifier = NSUserInterfaceItemIdentifier("ThumbnailCell")
+
 extension ThumbnailNavigation: NSTableViewDelegate {
-    
+
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
-        let thumbnail = ThumbnailView(frame: .zero)
-        thumbnail.translatesAutoresizingMaskIntoConstraints = false
+        let cell: NSTableCellView
+        let thumbnail: ThumbnailView
+
+        if let reused = tableView.makeView(withIdentifier: thumbnailCellIdentifier, owner: self) as? NSTableCellView,
+           let existingThumbnail = reused.subviews.first as? ThumbnailView {
+            // Reuse existing cell — remove old per-page aspect ratio constraint
+            cell = reused
+            thumbnail = existingThumbnail
+            let aspectConstraints = cell.constraints.filter {
+                ($0.firstItem as? ThumbnailView) === thumbnail &&
+                $0.firstAttribute == .height &&
+                ($0.secondItem as? ThumbnailView) === thumbnail &&
+                $0.secondAttribute == .width
+            }
+            cell.removeConstraints(aspectConstraints)
+        } else {
+            // First use: create cell and thumbnail with all permanent constraints
+            thumbnail = ThumbnailView(frame: .zero)
+            thumbnail.translatesAutoresizingMaskIntoConstraints = false
+
+            cell = NSTableCellView()
+            cell.translatesAutoresizingMaskIntoConstraints = false
+            cell.identifier = thumbnailCellIdentifier
+            cell.addSubview(thumbnail)
+            cell.addConstraints([
+                NSLayoutConstraint(item: thumbnail, attribute: .left, relatedBy: .equal, toItem: cell, attribute: .left, multiplier: 1.0, constant: 0.0),
+                NSLayoutConstraint(item: thumbnail, attribute: .right, relatedBy: .equal, toItem: cell, attribute: .right, multiplier: 1.0, constant: -20.0)
+            ])
+            if #available(OSX 10.13, *) {
+                cell.addConstraints([
+                    NSLayoutConstraint(item: thumbnail, attribute: .top, relatedBy: .equal, toItem: cell, attribute: .top, multiplier: 1.0, constant: 0.0),
+                    NSLayoutConstraint(item: thumbnail, attribute: .bottom, relatedBy: .equal, toItem: cell, attribute: .bottom, multiplier: 1.0, constant: 0.0)
+                ])
+            }
+        }
+
+        // Update content (runs on both new and reused cells)
         thumbnail.page.setDocument(DocumentController.document, mode: DisplayController.notesPosition.displayModeForPresentation(), at: row)
         thumbnail.canvas.drawing = DocumentController.drawings[row] ?? Drawing()
         thumbnail.label.stringValue = "\(row+1)"
-        
-        let cell = NSTableCellView()
-        cell.translatesAutoresizingMaskIntoConstraints = false
-        cell.addSubview(thumbnail)
-        cell.addConstraints([NSLayoutConstraint(item: thumbnail, attribute: .left, relatedBy: .equal, toItem: cell, attribute: .left, multiplier: 1.0, constant: 0.0),
-                             NSLayoutConstraint(item: thumbnail, attribute: .right, relatedBy: .equal, toItem: cell, attribute: .right, multiplier: 1.0, constant: -20.0)])
-        
-        // Add constraints for automaticRowHeight
-        if #available(OSX 10.13, *) {
-            cell.addConstraints([NSLayoutConstraint(item: thumbnail, attribute: .top, relatedBy: .equal, toItem: cell, attribute: .top, multiplier: 1.0, constant: 0.0),
-                                 NSLayoutConstraint(item: thumbnail, attribute: .bottom, relatedBy: .equal, toItem: cell, attribute: .bottom, multiplier: 1.0, constant: 0.0)])
-        }
-        
-        // Adjust thumbnail height to fit the images height if possible
+
+        // Add per-page aspect ratio constraint
         if let page = thumbnail.page.pdfDocument?.page(at: thumbnail.page.currentPage) {
             var pageFrame = page.bounds(for: .cropBox)
-            // Fix rotation
             if page.rotation == 270 || page.rotation == 90 {
                 pageFrame = CGRect(x: pageFrame.minX, y: pageFrame.minY, width: pageFrame.height, height: pageFrame.width)
             }
-            
-            // ratioFix is just try and error value
+            // ratioFix is a try-and-error value
             let ratioFix: CGFloat = 60.0
             let aspectRatio = pageFrame.height / (pageFrame.width + ratioFix)
             cell.addConstraint(NSLayoutConstraint(item: thumbnail, attribute: .height, relatedBy: .equal, toItem: thumbnail, attribute: .width, multiplier: aspectRatio, constant: 0))
         } else {
             cell.addConstraint(NSLayoutConstraint(item: thumbnail, attribute: .height, relatedBy: .equal, toItem: nil, attribute: .notAnAttribute, multiplier: 1.0, constant: 100))
         }
-        
+
+        // Restore selection state
+        if row == currentSelection {
+            thumbnail.selectPrimary()
+        } else if row == currentHighlight {
+            thumbnail.selectSecondary()
+        } else {
+            thumbnail.selectedPrimary = false
+            thumbnail.selectedSecondary = false
+            thumbnail.borderLayer.borderColor = thumbnail.borderColor.cgColor
+            thumbnail.borderLayer.borderWidth = thumbnail.borderWidth
+        }
+
         return cell
     }
     
@@ -316,7 +376,8 @@ extension ThumbnailNavigation: NSTableViewDelegate {
             // Calculate row height for specific page
             if let document = DocumentController.document,
                 let pageBounds = RenderCache.shared.getPage(at: 0, for: document, mode: DisplayController.notesPosition.displayModeForPresentation(), priority: .background)?.size {
-                let tableWidth: CGFloat = PresenterViewController.navigationWidth-20.0
+                let colWidth = tableView.tableColumns.first?.width ?? tableView.bounds.width
+            let tableWidth = max(colWidth - 20.0, 10.0)
                 return pageBounds.height * (tableWidth / pageBounds.width)
             } else {
                 return 120.0

@@ -260,6 +260,37 @@
                                                 <action selector="showNavigator:" target="Ady-hI-5gd" id="fbU-Ll-dU4"/>
                                             </connections>
                                         </menuItem>
+                                        <menuItem title="Thumbnail Size" id="Tn0-Sz-001">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <menu key="submenu" title="Thumbnail Size" id="Tn0-Sz-002">
+                                                <items>
+                                                    <menuItem title="Medium" id="Tn0-Sz-Med">
+                                                        <modifierMask key="keyEquivalentModifierMask"/>
+                                                        <connections>
+                                                            <action selector="selectThumbnailSizeMedium:" target="Voe-Tx-rLC" id="Tn0-Ac-Med"/>
+                                                        </connections>
+                                                    </menuItem>
+                                                    <menuItem title="Large" id="Tn0-Sz-Lrg">
+                                                        <modifierMask key="keyEquivalentModifierMask"/>
+                                                        <connections>
+                                                            <action selector="selectThumbnailSizeLarge:" target="Voe-Tx-rLC" id="Tn0-Ac-Lrg"/>
+                                                        </connections>
+                                                    </menuItem>
+                                                    <menuItem title="X-Large" id="Tn0-Sz-XlG">
+                                                        <modifierMask key="keyEquivalentModifierMask"/>
+                                                        <connections>
+                                                            <action selector="selectThumbnailSizeXLarge:" target="Voe-Tx-rLC" id="Tn0-Ac-XlG"/>
+                                                        </connections>
+                                                    </menuItem>
+                                                    <menuItem title="XX-Large" id="Tn0-Sz-XxL">
+                                                        <modifierMask key="keyEquivalentModifierMask"/>
+                                                        <connections>
+                                                            <action selector="selectThumbnailSizeXXLarge:" target="Voe-Tx-rLC" id="Tn0-Ac-XxL"/>
+                                                        </connections>
+                                                    </menuItem>
+                                                </items>
+                                            </menu>
+                                        </menuItem>
                                         <menuItem title="Show Current Slide" keyEquivalent="a" id="hrX-za-TrV">
                                             <modifierMask key="keyEquivalentModifierMask"/>
                                             <connections>
@@ -596,6 +627,11 @@
                         <outlet property="setTimerItem" destination="GyA-9h-Aoe" id="4aw-Cy-cL1"/>
                         <outlet property="showCurrentSlideItem" destination="hrX-za-TrV" id="AjP-VJ-DrU"/>
                         <outlet property="showNavigatorItem" destination="zx2-Yz-Rxn" id="h3m-To-UaI"/>
+                        <outlet property="thumbnailSizeMenu" destination="Tn0-Sz-002" id="Tn0-Ou-Mnu"/>
+                        <outlet property="thumbnailSizeMediumItem" destination="Tn0-Sz-Med" id="Tn0-Ou-Med"/>
+                        <outlet property="thumbnailSizeLargeItem" destination="Tn0-Sz-Lrg" id="Tn0-Ou-Lrg"/>
+                        <outlet property="thumbnailSizeXLargeItem" destination="Tn0-Sz-XlG" id="Tn0-Ou-XlG"/>
+                        <outlet property="thumbnailSizeXXLargeItem" destination="Tn0-Sz-XxL" id="Tn0-Ou-XxL"/>
                         <outlet property="showNotesItem" destination="fS9-YP-QfR" id="eB2-IZ-Yjq"/>
                         <outlet property="showPointerItem" destination="iHL-eH-XtE" id="h7j-l5-bM6"/>
                         <outlet property="stopwatchModeItem" destination="fd7-Nw-UnK" id="oc8-Pp-V2A"/>

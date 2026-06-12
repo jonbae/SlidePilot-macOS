@@ -49,10 +49,12 @@ class PresenterViewController: NSViewController {
     
     var navigation: ThumbnailNavigation?
     var navigationLeft: NSLayoutConstraint?
+    var navigationWidthConst: NSLayoutConstraint?
     @IBOutlet weak var timingLeftConst: NSLayoutConstraint!
     @IBOutlet weak var slidesLeftConst: NSLayoutConstraint!
-    static let navigationWidth: CGFloat = 180.0
-    let navigationWidth: CGFloat = PresenterViewController.navigationWidth
+
+    /** The navigation panel width, derived from the selected thumbnail size preset. */
+    var currentNavigationWidth: CGFloat { PreferencesController.thumbnailSize.width }
     
     var drawingToolbar: DrawingToolbar?
     
@@ -73,6 +75,7 @@ class PresenterViewController: NSViewController {
         DisplayController.subscribeDisplayCurtain(target: self, action: #selector(displayCurtainDidChange(_:)))
         DisplayController.subscribeDisplayDrawingTools(target: self, action: #selector(displayDrawingToolsDidChange(_:)))
         PreferencesController.subscribeTimeSize(target: self, action: #selector(timeSizeDidChange(_:)))
+        PreferencesController.subscribeThumbnailSize(target: self, action: #selector(thumbnailSizeDidChange(_:)))
         
         // Subscribe to time changes
         TimeController.subscribeIsRunning(target: self, action: #selector(timeIsRunningDidChange(_:)))
@@ -354,13 +357,14 @@ class PresenterViewController: NSViewController {
         guard navigation == nil else { return }
         navigation = ThumbnailNavigation(frame: .zero)
         navigation!.translatesAutoresizingMaskIntoConstraints = false
-        
+
         self.view.addSubview(navigation!)
-        navigationLeft = NSLayoutConstraint(item: navigation!, attribute: .left, relatedBy: .equal, toItem: self.view, attribute: .left, multiplier: 1.0, constant: -navigationWidth)
+        navigationLeft = NSLayoutConstraint(item: navigation!, attribute: .left, relatedBy: .equal, toItem: self.view, attribute: .left, multiplier: 1.0, constant: -currentNavigationWidth)
+        navigationWidthConst = NSLayoutConstraint(item: navigation!, attribute: .width, relatedBy: .equal, toItem: nil, attribute: .notAnAttribute, multiplier: 1.0, constant: currentNavigationWidth)
         self.view.addConstraints([navigationLeft!,
                              NSLayoutConstraint(item: navigation!, attribute: .top, relatedBy: .equal, toItem: self.view, attribute: .top, multiplier: 1.0, constant: 0.0),
                              NSLayoutConstraint(item: navigation!, attribute: .bottom, relatedBy: .equal, toItem: self.view, attribute: .bottom, multiplier: 1.0, constant: 0.0),
-                             NSLayoutConstraint(item: navigation!, attribute: .width, relatedBy: .equal, toItem: nil, attribute: .notAnAttribute, multiplier: 1.0, constant: navigationWidth)])
+                             navigationWidthConst!])
     }
     
     
@@ -368,22 +372,22 @@ class PresenterViewController: NSViewController {
     func showNavigation() {
         setupNavigation()
         guard navigation != nil, navigationLeft != nil else { return }
-        
+
         DispatchQueue.main.async {
             self.navigation?.selectThumbnail(at: PageController.currentPage, scrollVisible: true)
         }
         navigationLeft!.constant = 0.0
-        timingLeftConst.constant = navigationWidth
-        slidesLeftConst.constant = navigationWidth
+        timingLeftConst.constant = currentNavigationWidth
+        slidesLeftConst.constant = currentNavigationWidth
         self.view.updateConstraints()
         navigation?.searchField.becomeFirstResponder()
     }
-    
-    
+
+
     /** Hides the ThumbnailNavigation view. */
     func hideNavigation(animated: Bool) {
         guard navigation != nil, navigationLeft != nil else { return }
-        navigationLeft!.constant = -navigationWidth
+        navigationLeft!.constant = -currentNavigationWidth
         timingLeftConst.constant = 0.0
         slidesLeftConst.constant = 0.0
         endEditing()
@@ -407,6 +411,21 @@ class PresenterViewController: NSViewController {
     }
     
     
+    /** Applies a newly selected thumbnail size preset to the (currently shown) navigation panel.
+        When the panel is hidden, `navigation` is `nil` and `showNavigation()` will pick up the new width on next open. */
+    @objc func thumbnailSizeDidChange(_ notification: Notification) {
+        guard navigation != nil else { return }
+        let width = currentNavigationWidth
+        navigationWidthConst?.constant = width
+        timingLeftConst.constant = width
+        slidesLeftConst.constant = width
+        // Apply instantly (no animation): an animated width interpolates bounds.width
+        // frame-by-frame, re-running sizeTableToFit() each pass and re-introducing the
+        // stale-width race. A single synchronous pass re-measures all rows once.
+        self.view.layoutSubtreeIfNeeded()
+    }
+
+
     override func cancelOperation(_ sender: Any?) {
         DisplayController.setDisplayNavigator(false, sender: self)
         DisplayController.setDisplayDrawingTools(false, sender: self)

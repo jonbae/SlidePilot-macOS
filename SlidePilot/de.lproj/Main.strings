@@ -402,3 +402,21 @@
 
 /* Class = "NSMenuItem"; title = "Show Navigator"; ObjectID = "zx2-Yz-Rxn"; */
 "zx2-Yz-Rxn.title" = "Navigator anzeigen";
+
+/* Class = "NSMenuItem"; title = "Thumbnail Size"; ObjectID = "Tn0-Sz-001"; */
+"Tn0-Sz-001.title" = "Miniaturgröße";
+
+/* Class = "NSMenu"; title = "Thumbnail Size"; ObjectID = "Tn0-Sz-002"; */
+"Tn0-Sz-002.title" = "Miniaturgröße";
+
+/* Class = "NSMenuItem"; title = "Medium"; ObjectID = "Tn0-Sz-Med"; */
+"Tn0-Sz-Med.title" = "Mittel";
+
+/* Class = "NSMenuItem"; title = "Large"; ObjectID = "Tn0-Sz-Lrg"; */
+"Tn0-Sz-Lrg.title" = "Groß";
+
+/* Class = "NSMenuItem"; title = "X-Large"; ObjectID = "Tn0-Sz-XlG"; */
+"Tn0-Sz-XlG.title" = "Sehr groß";
+
+/* Class = "NSMenuItem"; title = "XX-Large"; ObjectID = "Tn0-Sz-XxL"; */
+"Tn0-Sz-XxL.title" = "Riesig";

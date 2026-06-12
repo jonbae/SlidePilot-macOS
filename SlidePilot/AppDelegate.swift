@@ -38,7 +38,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     @IBOutlet weak var pointerAppearanceTargetItem: NSMenuItem!
     @IBOutlet weak var pointerAppearanceTargetColorItem: NSMenuItem!
     @IBOutlet weak var pointerAppearanceIndividualItem: NSMenuItem!
-    
+
+    @IBOutlet weak var thumbnailSizeMenu: NSMenu!
+    @IBOutlet weak var thumbnailSizeMediumItem: NSMenuItem!
+    @IBOutlet weak var thumbnailSizeLargeItem: NSMenuItem!
+    @IBOutlet weak var thumbnailSizeXLargeItem: NSMenuItem!
+    @IBOutlet weak var thumbnailSizeXXLargeItem: NSMenuItem!
+
     @IBOutlet weak var notesMenu: NSMenu!
     
     @IBOutlet weak var notesModeMenu: NSMenu!
@@ -106,9 +112,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         DisplayController.subscribeNotesMode(target: self, action: #selector(notesModeDidChange(_:)))
         DisplayController.subscribeDisplayDrawingTools(target: self, action: #selector(displayDrawingToolsDidChange(_:)))
         DisplayController.subscribeLayoutChangesEnabled(target: self, action: #selector(didChangeLayoutChangesEnabled(_:)))
-        
+        PreferencesController.subscribeThumbnailSize(target: self, action: #selector(thumbnailSizeDidChange(_:)))
+
         // Set default display options
         DisplayController.setPointerAppearance(.cursor, configuration: PointerView.cursor, sender: self)
+
+        // Sync the thumbnail size menu checkmark with the stored preference
+        thumbnailSizeDidChange(Notification(name: .didChangeThumbnailSize))
         
         // Subscribe to page controller changes
         PageController.subscribePageSwitchingEnabled(target: self, action: #selector(didChangePageSwitchingEnabled(_:)))
@@ -680,6 +690,23 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let pointer = DisplayController.individualPointer
         DisplayController.setPointerAppearance(.individual, configuration: pointer, sender: sender)
     }
+
+
+    @IBAction func selectThumbnailSizeMedium(_ sender: NSMenuItem) {
+        PreferencesController.setThumbnailSize(.medium, sender: sender)
+    }
+
+    @IBAction func selectThumbnailSizeLarge(_ sender: NSMenuItem) {
+        PreferencesController.setThumbnailSize(.large, sender: sender)
+    }
+
+    @IBAction func selectThumbnailSizeXLarge(_ sender: NSMenuItem) {
+        PreferencesController.setThumbnailSize(.xlarge, sender: sender)
+    }
+
+    @IBAction func selectThumbnailSizeXXLarge(_ sender: NSMenuItem) {
+        PreferencesController.setThumbnailSize(.xxlarge, sender: sender)
+    }
     
     
     @IBAction func openPointerEditor(_ sender: NSMenuItem) {
@@ -945,8 +972,26 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             pointerAppearanceIndividualItem.state = .on
         }
     }
-    
-    
+
+
+    @objc func thumbnailSizeDidChange(_ notification: Notification) {
+        // Turn off all items in the thumbnail size menu
+        thumbnailSizeMenu.items.forEach({ $0.state = .off })
+
+        // Select correct menu item for the current thumbnail size preset
+        switch PreferencesController.thumbnailSize {
+        case .medium:
+            thumbnailSizeMediumItem.state = .on
+        case .large:
+            thumbnailSizeLargeItem.state = .on
+        case .xlarge:
+            thumbnailSizeXLargeItem.state = .on
+        case .xxlarge:
+            thumbnailSizeXXLargeItem.state = .on
+        }
+    }
+
+
     @objc func timeModeDidChange(_ notification: Notification) {
         // Turn off all items in mode menu
         timeModeMenu.items.forEach({ $0.state = .off })
@@ -981,6 +1026,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         notesMenu.items.forEach({ $0.isEnabled = DisplayController.areLayoutChangesEnabled })
         previewNextSlideItem.isEnabled = DisplayController.areLayoutChangesEnabled
         showNavigatorItem.isEnabled = DisplayController.areLayoutChangesEnabled
+        thumbnailSizeMenu.items.forEach({ $0.isEnabled = DisplayController.areLayoutChangesEnabled })
     }
     
     

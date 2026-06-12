@@ -405,3 +405,21 @@
 
 /* Class = "NSMenuItem"; title = "Show Navigator"; ObjectID = "zx2-Yz-Rxn"; */
 "zx2-Yz-Rxn.title" = "Afficher le navigateur";
+
+/* Class = "NSMenuItem"; title = "Thumbnail Size"; ObjectID = "Tn0-Sz-001"; */
+"Tn0-Sz-001.title" = "Taille des miniatures";
+
+/* Class = "NSMenu"; title = "Thumbnail Size"; ObjectID = "Tn0-Sz-002"; */
+"Tn0-Sz-002.title" = "Taille des miniatures";
+
+/* Class = "NSMenuItem"; title = "Medium"; ObjectID = "Tn0-Sz-Med"; */
+"Tn0-Sz-Med.title" = "Moyen";
+
+/* Class = "NSMenuItem"; title = "Large"; ObjectID = "Tn0-Sz-Lrg"; */
+"Tn0-Sz-Lrg.title" = "Grand";
+
+/* Class = "NSMenuItem"; title = "X-Large"; ObjectID = "Tn0-Sz-XlG"; */
+"Tn0-Sz-XlG.title" = "Très grand";
+
+/* Class = "NSMenuItem"; title = "XX-Large"; ObjectID = "Tn0-Sz-XxL"; */
+"Tn0-Sz-XxL.title" = "Énorme";
